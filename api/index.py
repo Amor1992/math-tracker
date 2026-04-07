@@ -524,6 +524,34 @@ def health():
         "time": datetime.now().isoformat()
     })
 
+@app.route("/api/clear", methods=["POST"])
+def api_clear():
+    """清空所有错题数据"""
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor()
+        
+        # 清空错题表
+        cursor.execute("DELETE FROM wrong_answers")
+        deleted_count = cursor.rowcount
+        
+        # 清空批次表
+        cursor.execute("DELETE FROM homework_batches")
+        
+        # 重置自增序列
+        cursor.execute("ALTER SEQUENCE wrong_answers_id_seq RESTART WITH 1")
+        cursor.execute("ALTER SEQUENCE homework_batches_id_seq RESTART WITH 1")
+        
+        conn.commit()
+        conn.close()
+        
+        return jsonify({
+            "success": True,
+            "message": f"已清空 {deleted_count} 条错题记录"
+        })
+    except Exception as e:
+        return jsonify({"success": False, "error": str(e)}), 500
+
 # Vercel 入口
 handler = app
 
